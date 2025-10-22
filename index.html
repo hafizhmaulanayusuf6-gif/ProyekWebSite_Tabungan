@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>🏦 GoalSaver (Offline Demo)</title>
+
+  <style>
+    :root {
+      --bg: #f7fafc;
+      --card: #fff;
+      --accent: #16a34a;
+      --muted: #6b7280;
+    }
+
+    body {
+      font-family: Inter, sans-serif;
+      margin: 0;
+      background: var(--bg);
+      color: #111;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 30px auto;
+      padding: 15px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 15px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+    }
+
+    input, button {
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      font-size: 1rem;
+    }
+
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover { background: #15803d; }
+
+    .tools {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .goals {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .goal-row {
+      border: 1px solid #eee;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .progress {
+      height: 10px;
+      background: #eee;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+    .bar {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 20px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <header>
+      <h1>🏦 GoalSaver — Demo Offline</h1>
+      <p class="meta">Simulasi tabungan tujuan tanpa koneksi internet</p>
+    </header>
+
+    <section class="card">
+      <h3>Buat Tujuan Baru</h3>
+      <form id="formAdd">
+        <input id="goalName" placeholder="Nama tujuan" required>
+        <input id="goalTarget" type="number" placeholder="Target (Rp)" min="1" required>
+        <input id="goalDeadline" type="date">
+        <button id="btnAdd" type="submit">Tambah</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h3>Daftar Tujuan</h3>
+
+      <div class="tools">
+        <input id="searchInput" placeholder="🔍 Cari tujuan...">
+        <button id="btnSort">🔁 Urutkan (Bubble Sort Progress)</button>
+      </div>
+
+      <div id="goalsList" class="goals"></div>
+      <div id="empty" class="empty">Belum ada tujuan. Tambah dulu ya!</div>
+    </section>
+  </div>
+
+  <script>
+    // ===========================
+    // GoalSaver Offline Simulation
+    // ===========================
+
+    let goalsArray = [];
+
+    const formAdd = document.getElementById("formAdd");
+    const goalsList = document.getElementById("goalsList");
+    const emptyEl = document.getElementById("empty");
+    const searchInput = document.getElementById("searchInput");
+    const btnSort = document.getElementById("btnSort");
+
+    // Tambah Tujuan
+    formAdd.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = goalName.value.trim();
+      const target = parseFloat(goalTarget.value);
+      const deadline = goalDeadline.value || "-";
+
+      if (!name || target <= 0) {
+        alert("Nama dan target harus valid!");
+        return;
+      }
+
+      goalsArray.push({
+        id: Date.now(),
+        name,
+        target,
+        saved: 0,
+        deadline,
+        createdAt: new Date().toLocaleString()
+      });
+
+      renderGoals();
+      formAdd.reset();
+    });
+
+    // Render Daftar Tujuan
+    function renderGoals() {
+      goalsList.innerHTML = "";
+
+      if (goalsArray.length === 0) {
+        emptyEl.style.display = "block";
+        return;
+      } else {
+        emptyEl.style.display = "none";
+      }
+
+      for (let i = 0; i < goalsArray.length; i++) {
+        const g = goalsArray[i];
+        const percent = Math.round((g.saved / g.target) * 100);
+
+        const div = document.createElement("div");
+        div.className = "goal-row";
+        div.innerHTML = `
+          <div>
+            <strong>${g.name}</strong>
+            <div class="meta">${formatRupiah(g.saved)} / ${formatRupiah(g.target)} (${percent}%)</div>
+            <div class="progress"><div class="bar" style="width:${percent}%"></div></div>
+            <div class="meta">Deadline: ${g.deadline}</div>
+          </div>
+          <div>
+            <input type="number" placeholder="Rp" min="1" class="inputAdd" style="width:80px">
+            <button class="btnAdd">+</button>
+            <button class="btnDel">🗑️</button>
+          </div>
+        `;
+
+        div.querySelector(".btnAdd").addEventListener("click", () => {
+          const val = parseFloat(div.querySelector(".inputAdd").value);
+          if (!val || val <= 0) return alert("Nominal tidak valid!");
+          g.saved += val;
+          renderGoals();
+        });
+
+        div.querySelector(".btnDel").addEventListener("click", () => {
+          if (confirm("Hapus tujuan ini?")) {
+            goalsArray.splice(i, 1);
+            renderGoals();
+          }
+        });
+
+        goalsList.appendChild(div);
+      }
+    }
+
+    // Searching
+    searchInput.addEventListener("input", () => {
+      const term = searchInput.value.toLowerCase();
+      let i = 0;
+      const result = [];
+
+      while (i < goalsArray.length) {
+        if (goalsArray[i].name.toLowerCase().includes(term)) {
+          result.push(goalsArray[i]);
+        }
+        i++;
+      }
+
+      renderSearchResult(result);
+    });
+
+    function renderSearchResult(arr) {
+      goalsList.innerHTML = "";
+      if (arr.length === 0) {
+        goalsList.innerHTML = `<div class="empty">Tidak ditemukan</div>`;
+        return;
+      }
+      for (let i = 0; i < arr.length; i++) {
+        const g = arr[i];
+        const percent = Math.round((g.saved / g.target) * 100);
+        const div = document.createElement("div");
+        div.className = "goal-row";
+        div.innerHTML = `
+          <div>
+            <strong>${g.name}</strong>
+            <div class="meta">${formatRupiah(g.saved)} / ${formatRupiah(g.target)} (${percent}%)</div>
+            <div class="progress"><div class="bar" style="width:${percent}%"></div></div>
+          </div>
+        `;
+        goalsList.appendChild(div);
+      }
+    }
+
+    // Bubble Sort
+    btnSort.addEventListener("click", () => {
+      let swapped;
+      do {
+        swapped = false;
+        for (let i = 0; i < goalsArray.length - 1; i++) {
+          const a = goalsArray[i];
+          const b = goalsArray[i + 1];
+          const progA = a.saved / a.target;
+          const progB = b.saved / b.target;
+          if (progA > progB) {
+            let temp = goalsArray[i];
+            goalsArray[i] = goalsArray[i + 1];
+            goalsArray[i + 1] = temp;
+            swapped = true;
+          }
+        }
+      } while (swapped);
+
+      alert("Data berhasil diurutkan (bubble sort)");
+      renderGoals();
+    });
+
+    function formatRupiah(n) {
+      return "Rp " + n.toLocaleString("id-ID");
+    }
+  </script>
+</body>
+</html>
